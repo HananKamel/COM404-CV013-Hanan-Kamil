@@ -1,0 +1,30 @@
+Train images: 427   Test images: 184
+
+=== Accuracy on test set ===
+Random Forest : 96.74 %
+SVM           : 97.28 %
+
+=== Accuracy over 20 random 70/30 splits ===
+Random Forest : 96.74 +/- 0.93 %
+SVM           : 96.66 +/- 1.21 %
+
+=== Random Forest feature importance ===
+area_ratio    : 0.191
+hu1           : 0.180
+eccentricity  : 0.155
+hu2           : 0.146
+hu3           : 0.103
+hu4           : 0.069
+hu6           : 0.066
+hu5           : 0.046
+hu7           : 0.044
+
+=== Invariance check (test leaves) ===
+Transform                Feature change %  RF acc %  SVM acc %
+Original                             0.00     96.74      97.28
+Rotate 30                            0.29     96.74      97.28
+Rotate 90                            0.12     97.28      97.28
+Rotate 145                           0.18     96.74      97.28
+Scale x0.5                           1.23     96.74      97.28
+Scale x1.5                           0.29     96.74      97.28
+Rotate 30 + Scale x0.5               1.51     97.28      97.28

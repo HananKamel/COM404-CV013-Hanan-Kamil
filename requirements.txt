@@ -1,0 +1,5 @@
+opencv-python>=4.8
+numpy
+matplotlib
+scikit-learn>=1.3
+joblib

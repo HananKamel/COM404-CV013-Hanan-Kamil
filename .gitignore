@@ -1,0 +1,8 @@
+Leaves/
+Leaves_tmp/
+Leaves.tar.bz2
+Leaves.tar.bz2.part
+.venv/
+__pycache__/
+results/model.joblib
+results/last_prediction.jpg

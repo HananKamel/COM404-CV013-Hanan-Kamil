@@ -1,0 +1,11 @@
+species,precision,recall,f1,test_images
+Bamboo,1.0,1.0,1.0,18.0
+Horse chestnut,1.0,1.0,1.0,19.0
+Redbud,1.0,0.909,0.952,22.0
+Japanese maple,1.0,0.941,0.97,17.0
+Castor aralia,0.938,1.0,0.968,15.0
+Deodar,1.0,1.0,1.0,23.0
+Ginkgo,1.0,1.0,1.0,19.0
+Trident maple,0.938,0.938,0.938,16.0
+Canadian poplar,0.905,1.0,0.95,19.0
+Tulip tree,0.938,0.938,0.938,16.0
