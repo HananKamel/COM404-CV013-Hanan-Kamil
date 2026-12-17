@@ -92,10 +92,14 @@ python leaf_project.py
 
 ```
 === Accuracy on test set ===
+Most frequent : 12.50 %  (baseline)
+RF without Hu : 91.30 %  (baseline)
 Random Forest : 96.74 %
 SVM           : 97.28 %
 
 === Accuracy over 20 random 70/30 splits ===
+Most frequent : 12.50 +/- 0.00 %
+RF without Hu : 90.08 +/- 1.48 %
 Random Forest : 96.74 +/- 0.93 %
 SVM           : 96.66 +/- 1.21 %
 ```
@@ -192,6 +196,7 @@ flowchart LR
 ### الخطوة 5: التقييم
 
 - الدقة ومصفوفة الالتباس على 184 صورة لم يرها المصنفان.
+- المقارنة بطريقتين أساسيتين (`build_baselines`): اختيار النوع الأكثر عدداً دائماً، وغابة عشوائية بلا عزوم Hu.
 - تكرار التقسيم العشوائي 20 مرة (`repeated_accuracy`)، لأن تقسيماً واحداً قد يكون محظوظاً.
 - تدوير صور الاختبار وتغيير حجمها، ثم إعادة الحساب (`invariance_check`).
 
@@ -201,10 +206,14 @@ flowchart LR
 
 ### 5.1 الدقة
 
-| المصنف | دقة الاختبار | الأخطاء من 184 | متوسط 20 تقسيماً |
-|:---|:---:|:---:|:---:|
-| Random Forest | 96.74% | 6 | <span dir="ltr">96.74 ± 0.93%</span> |
-| SVM | 97.28% | 5 | <span dir="ltr">96.66 ± 1.21%</span> |
+| الطريقة | دقة الاختبار | الأخطاء من 184 | متوسط 20 تقسيماً | الأنواع الـ32 كلها |
+|:---|:---:|:---:|:---:|:---:|
+| طريقة أساسية 1: النوع الأكثر عدداً دائماً | 12.50% | 161 | <span dir="ltr">12.50 ± 0.00%</span> | <span dir="ltr">4.01 ± 0.00%</span> |
+| طريقة أساسية 2: الغابة بخاصيتين فقط، بلا عزوم Hu | 91.30% | 16 | <span dir="ltr">90.08 ± 1.48%</span> | <span dir="ltr">61.81 ± 1.29%</span> |
+| **طريقتنا: Random Forest** | **96.74%** | 6 | <span dir="ltr">96.74 ± 0.93%</span> | <span dir="ltr">77.52 ± 1.30%</span> |
+| **طريقتنا: SVM** | **97.28%** | 5 | <span dir="ltr">96.66 ± 1.21%</span> | <span dir="ltr">73.46 ± 1.44%</span> |
+
+الطريقتان الأساسيتان (baseline) للمقارنة فقط. خفّضت عزوم Hu أخطاء الغابة العشوائية من 16 إلى 6.
 
 المصنفان متكافئان عملياً، لأن الفرق بينهما أصغر من الانحراف المعياري بين التقسيمات.
 
@@ -288,6 +297,8 @@ flowchart LR
 2. **الخلفية نظيفة.** لم تُختبر الطريقة على صور من الحقل، ويُتوقع أن يفشل Otsu مع خلفية معقدة.
 3. **تدرّب البرنامج على 10 أنواع فقط.** إذا أُعطي ورقة من نوع آخر فلن يتعرف عليها، بل ينسبها خطأً إلى أقرب الأنواع العشرة شكلاً. مثال: صنّف ورقة خوخ (Peach) على أنها Horse chestnut.
 
+**الخطوة التالية:** إضافة خصائص ملمس (LBP) تصف العروق إلى الخصائص التسع، وقياس أثرها على الأنواع الـ32.
+
 </div>
 
 ---
@@ -352,10 +363,14 @@ The program prints these results and saves the figures and tables in `results`:
 
 ```
 === Accuracy on test set ===
+Most frequent : 12.50 %  (baseline)
+RF without Hu : 91.30 %  (baseline)
 Random Forest : 96.74 %
 SVM           : 97.28 %
 
 === Accuracy over 20 random 70/30 splits ===
+Most frequent : 12.50 +/- 0.00 %
+RF without Hu : 90.08 +/- 1.48 %
 Random Forest : 96.74 +/- 0.93 %
 SVM           : 96.66 +/- 1.21 %
 ```
@@ -434,6 +449,7 @@ Eccentricity is computed as:
 ### Step 5: Evaluate
 
 - Accuracy and confusion matrix on 184 images that the classifiers have never seen.
+- Two baselines for comparison (`build_baselines`): always the most frequent species, and a random forest without Hu moments.
 - 20 repeated random splits (`repeated_accuracy`), because a single split can be lucky.
 - Rotate and scale the test leaves, then measure again (`invariance_check`).
 
@@ -443,10 +459,14 @@ Eccentricity is computed as:
 
 ### 5.1 Accuracy
 
-| Classifier | Test accuracy | Errors out of 184 | Mean of 20 splits |
-|:---|:---:|:---:|:---:|
-| Random forest | 96.74% | 6 | 96.74 ± 0.93% |
-| SVM | 97.28% | 5 | 96.66 ± 1.21% |
+| Method | Test accuracy | Errors out of 184 | Mean of 20 splits | All 32 species |
+|:---|:---:|:---:|:---:|:---:|
+| Baseline 1: always the most frequent species | 12.50% | 161 | 12.50 ± 0.00% | 4.01 ± 0.00% |
+| Baseline 2: random forest on two features, no Hu moments | 91.30% | 16 | 90.08 ± 1.48% | 61.81 ± 1.29% |
+| **Our method: random forest** | **96.74%** | 6 | 96.74 ± 0.93% | 77.52 ± 1.30% |
+| **Our method: SVM** | **97.28%** | 5 | 96.66 ± 1.21% | 73.46 ± 1.44% |
+
+The baselines are for comparison only. Hu moments cut the random forest errors from 16 to 6.
 
 The two classifiers perform equally well in practice: the gap between them is smaller than the standard deviation across splits.
 
@@ -530,6 +550,8 @@ Accuracy did not drop after any transform, and the largest mean feature change w
 2. **The background is clean.** The method was not tested on field photos, where Otsu is expected to fail on a complex background.
 3. **The program was trained on 10 species only.** It cannot recognize a leaf from another species and wrongly assigns it to the closest of the ten. Example: it classified a peach leaf as horse chestnut.
 
+**Next step:** add texture features (LBP) that describe the veins to the nine shape features, and measure the effect on all 32 species.
+
 ---
 
 <a id="files"></a>
@@ -549,6 +571,7 @@ COM404-CV013-Hanan-Kamil
     ├── all_32_species.txt                       accuracy on 32 species
     ├── confusion_random_forest.png              confusion matrix
     ├── confusion_svm.png                        confusion matrix
+    ├── report_figure.png                       combined figure used in the report
     ├── feature_importance.png                   random forest feature importance
     ├── species_overview.png                     one leaf per species + mask
     ├── segmentation_example.png                 segmentation stages

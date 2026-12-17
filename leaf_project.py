@@ -30,6 +30,8 @@ import matplotlib.pyplot as plt             # واجهة الرسم التي ن�
 from sklearn.model_selection import train_test_split        # دالة تقسيم البيانات الى تدريب واختبار
 from sklearn.model_selection import StratifiedShuffleSplit  # اداة تكرار التقسيم العشوائي عدة مرات
 from sklearn.model_selection import cross_val_score         # دالة تدريب واختبار النموذج على كل تقسيم
+from sklearn.compose import ColumnTransformer               # اداة اختيار اعمدة محددة من جدول الخصائص
+from sklearn.dummy import DummyClassifier                   # مصنف ساذج لا يتعلم شيئا (للمقارنة فقط)
 from sklearn.ensemble import RandomForestClassifier         # مصنف الغابة العشوائية
 from sklearn.svm import SVC                                 # مصنف SVM
 from sklearn.preprocessing import StandardScaler            # اداة توحيد مقياس الخصائص
@@ -289,6 +291,38 @@ def save_feature_importance(forest):
     plt.close(figure)                                       # نغلق الشكل
 
 
+def save_report_figure(y_true, predictions, forest):
+    """ترسم شكلا واحدا للتقرير: مصفوفتا الالتباس واهمية الخصائص، بخط مقروء عند الطباعة."""
+    names = list(SPECIES)                                   # اسماء الانواع بالترتيب
+    plt.rcParams.update({"font.size": 7})                   # حجم الخط المناسب للطباعة
+    figure, axes = plt.subplots(1, 3, figsize=(7.1, 2.7), layout="constrained",
+                                gridspec_kw={"width_ratios": [1, 1, 0.7]})   # ثلاثة رسوم متجاورة
+    for axis, letter, (name, predicted) in zip(axes, "ab", predictions.items()):    # نمر على المصنفين
+        matrix = confusion_matrix(y_true, predicted)        # نحسب مصفوفة الالتباس
+        axis.imshow(matrix, cmap="Blues")                   # نرسمها: الازرق الاغمق يعني عددا اكبر
+        for row, column in np.argwhere(matrix > 0):         # نمر على الخلايا غير الصفرية فقط
+            axis.text(column, row, matrix[row, column], ha="center", va="center",
+                      color="white" if matrix[row, column] > 11 else "black")   # نكتب العدد بلون واضح
+        axis.set_xticks(range(len(names)), names, rotation=90)  # اسماء الانواع المتوقعة تحت الرسم
+        axis.set_yticks(range(len(names)), names if letter == "a" else [])  # الانواع الحقيقية بجانب الرسم الاول
+        axis.set_title(f"({letter}) {name}")                # عنوان الرسم
+        axis.set_xlabel("Predicted")                        # المحور الافقي: النوع المتوقع
+    axes[0].set_ylabel("True")                              # المحور العمودي: النوع الحقيقي
+    order = np.argsort(forest.feature_importances_)         # ترتيب الخصائص من الاقل الى الاكثر اهمية
+    axes[2].barh(np.array(FEATURE_NAMES)[order], forest.feature_importances_[order],
+                 height=0.6, color="#1f4e79")               # اعمدة افقية لاهمية الخصائص
+    for place, i in enumerate(order):                       # نمر على الاعمدة
+        axes[2].text(forest.feature_importances_[i] + 0.004, place,
+                     f"{forest.feature_importances_[i]:.3f}", va="center")  # نكتب القيمة بجانب كل عمود
+    axes[2].set_xlim(0, 0.26)                               # نترك مساحة لكتابة القيم
+    axes[2].set_xticks([])                                  # القيم مكتوبة فلا نحتاج ارقام المحور
+    axes[2].spines[["top", "right", "bottom"]].set_visible(False)   # نخفي الاطار غير الضروري
+    axes[2].set_title("(c) RF importance")                  # عنوان الرسم
+    figure.savefig(os.path.join(RESULTS_DIR, "report_figure.png"), dpi=300)     # نحفظ الشكل بدقة الطباعة
+    plt.close(figure)                                       # نغلق الشكل
+    plt.rcParams.update({"font.size": 10})                  # نعيد حجم الخط الاصلي لبقية الرسوم
+
+
 # ==========================================================================
 #  اختبار الثبات (Invariance check): تدوير وتكبير صور الاختبار
 # ==========================================================================
@@ -378,13 +412,23 @@ def build_models():
     return {"Random Forest": forest, "SVM": svm}            # نرجعهما في قاموس لتسهيل المرور عليهما
 
 
+def build_baselines():
+    """تنشئ طريقتين بسيطتين للمقارنة (baseline) حتى نعرف ماذا اضافت طريقتنا."""
+    # الاولى: تختار دائما النوع الاكثر عددا في التدريب بدون النظر الى الورقة
+    most_frequent = DummyClassifier(strategy="most_frequent")
+    # الثانية: نفس الغابة العشوائية لكن باول خاصيتين فقط (area_ratio و eccentricity) وبدون عزوم Hu
+    no_hu = make_pipeline(ColumnTransformer([("two_features", "passthrough", [0, 1])]),
+                          RandomForestClassifier(n_estimators=300, random_state=RANDOM_SEED))
+    return {"Most frequent": most_frequent, "RF without Hu": no_hu}     # نرجعهما في قاموس
+
+
 def repeated_accuracy(X, y):
     """تكرر تقسيم 70/30 عدة مرات وترجع متوسط الدقة وانحرافها المعياري لكل مصنف."""
     # تقسيم واحد قد يكون محظوظا او سيئ الحظ، والتكرار يبين المدى الحقيقي للدقة
     splits = StratifiedShuffleSplit(n_splits=REPEATS, test_size=TEST_SIZE,
                                     random_state=RANDOM_SEED)   # 20 تقسيما عشوائيا مختلفا
     result = {}                                             # قاموس النتائج
-    for name, model in build_models().items():              # نمر على المصنفين
+    for name, model in {**build_baselines(), **build_models()}.items():     # نمر على طرق المقارنة ثم المصنفين
         scores = 100 * cross_val_score(model, X, y, cv=splits)  # ندرب ونختبر على كل تقسيم
         result[name] = (scores.mean(), scores.std())        # المتوسط والانحراف المعياري
     return result                                           # نرجع النتائج
@@ -419,11 +463,17 @@ def main():
     for model in models.values():                           # نمر عليهما
         model.fit(X_train, y_train)                         # ندرب كل مصنف على بيانات التدريب فقط
     forest = models["Random Forest"]                        # نحتاج الغابة وحدها لحساب اهمية الخصائص
+    baselines = build_baselines()                           # ننشئ طريقتي المقارنة
+    for model in baselines.values():                        # نمر عليهما
+        model.fit(X_train, y_train)                         # ندربهما على نفس بيانات التدريب
     joblib.dump(models, MODEL_FILE)                         # نحفظ النموذجين حتى يستخدمهما predict.py
 
     # ---------- الخطوة 4 أ : الدقة ومصفوفة الالتباس ----------
     report.append("")                                       # سطر فارغ في التقرير
     report.append("=== Accuracy on test set ===")           # عنوان قسم الدقة
+    for name, model in baselines.items():                   # طرق المقارنة اولا
+        accuracy = 100 * accuracy_score(y_test, model.predict(X_test))  # دقتها على نفس صور الاختبار
+        report.append(f"{name:14s}: {accuracy:.2f} %  (baseline)")      # نسجلها في التقرير
     names = list(SPECIES)                                   # اسماء الانواع بالترتيب
     predictions = {}                                        # نحفظ توقعات كل مصنف لجدول التوقعات
     for name, model in models.items():                      # نمر على المصنفين
@@ -455,6 +505,7 @@ def main():
     report.append("=== Random Forest feature importance ===")   # عنوان القسم
     for i in np.argsort(forest.feature_importances_)[::-1]: # نمر على الخصائص من الاهم الى الاقل اهمية
         report.append(f"{FEATURE_NAMES[i]:14s}: {forest.feature_importances_[i]:.3f}")   # نسجل اسم الخاصية واهميتها
+    save_report_figure(y_test, predictions, forest)         # الشكل المجمع للتقرير
     save_feature_importance(forest)                         # نرسم ونحفظ الاهمية
     save_segmentation_example(paths[y == 3][0])             # مراحل الفصل لاول ورقة من النوع الرابع في القائمة
     save_species_overview(paths, y)                         # ورقة من كل نوع مع قناعها
@@ -463,13 +514,17 @@ def main():
     print("Running invariance check (rotating and scaling test leaves)...")   # رسالة للمستخدم
     report.append("")                                       # سطر فارغ
     report.append("=== Invariance check (test leaves) ===") # عنوان القسم
-    accuracy_rows, feature_rows = invariance_check(paths[test], y_test, X_test, models)   # ننفذ الاختبار
-    header = ["transform", "mean_feature_change_%", "random_forest_acc_%", "svm_acc_%"]   # عناوين الجدول
+    compared = {**models, **baselines}                      # المصنفان ثم طريقتا المقارنة
+    accuracy_rows, feature_rows = invariance_check(paths[test], y_test, X_test, compared)   # ننفذ الاختبار
+    header = ["transform", "mean_feature_change_%"]         # اول عمودين في الجدول
+    header += [name.lower().replace(" ", "_") + "_acc_%" for name in compared]      # عمود دقة لكل طريقة
     save_table("invariance_accuracy.csv", header, accuracy_rows)    # جدول الدقة بعد كل تحويل
     save_table("invariance_features_change_percent.csv", ["transform"] + FEATURE_NAMES, feature_rows)   # تغير كل خاصية
-    report.append(f"{'Transform':24s}{'Feature change %':>17s}{'RF acc %':>10s}{'SVM acc %':>11s}")   # عنوان الجدول النصي
-    for name, change, rf_acc, svm_acc in accuracy_rows:     # نمر على اسطر الجدول
-        report.append(f"{name:24s}{change:17.2f}{rf_acc:10.2f}{svm_acc:11.2f}")   # نضيف السطر الى التقرير
+    report.append(f"{'Transform':24s}{'Feature change %':>17s}"
+                  + "".join(f"{name:>15s}" for name in compared))   # عنوان الجدول النصي
+    for name, change, *accuracies in accuracy_rows:         # نمر على اسطر الجدول
+        report.append(f"{name:24s}{change:17.2f}"
+                      + "".join(f"{value:15.2f}" for value in accuracies))  # نضيف السطر الى التقرير
     save_invariance_example(paths[y == 7][0])               # صورة توضح الثبات لاول ورقة من النوع الثامن
 
     # ---------- حفظ التقرير وطباعته ----------

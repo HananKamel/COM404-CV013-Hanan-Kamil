@@ -1,3 +1,5 @@
 1907 images, 32 species
+Most frequent : 4.01 +/- 0.00 %
+RF without Hu : 61.81 +/- 1.29 %
 Random Forest : 77.52 +/- 1.30 %
 SVM           : 73.46 +/- 1.44 %

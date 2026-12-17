@@ -1,8 +1,8 @@
-transform,mean_feature_change_%,random_forest_acc_%,svm_acc_%
-Original,0.0,96.74,97.28
-Rotate 30,0.29,96.74,97.28
-Rotate 90,0.12,97.28,97.28
-Rotate 145,0.18,96.74,97.28
-Scale x0.5,1.23,96.74,97.28
-Scale x1.5,0.29,96.74,97.28
-Rotate 30 + Scale x0.5,1.51,97.28,97.28
+transform,mean_feature_change_%,random_forest_acc_%,svm_acc_%,most_frequent_acc_%,rf_without_hu_acc_%
+Original,0.0,96.74,97.28,12.5,91.3
+Rotate 30,0.29,96.74,97.28,12.5,91.3
+Rotate 90,0.12,97.28,97.28,12.5,91.3
+Rotate 145,0.18,96.74,97.28,12.5,90.76
+Scale x0.5,1.23,96.74,97.28,12.5,91.3
+Scale x1.5,0.29,96.74,97.28,12.5,91.3
+Rotate 30 + Scale x0.5,1.51,97.28,97.28,12.5,90.22
