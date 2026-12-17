@@ -2,7 +2,7 @@
 
 # 🍃 Plant Leaf Identification with Shape Moments
 
-### تمييز نوع النبات من شكل الورقة باستخدام العزوم
+### التعرف على نوع النبات من شكل ورقته باستخدام عزوم الشكل
 
 **COM404 · CV-013 · Recognition**
 
